@@ -1,5 +1,7 @@
 "use strict";
-const VERSAO = "1.2.0";
+const VERSAO = "1.3.0";
+// Dados de 2026 criptografados (AES-GCM). Só abrem com o código, que não está neste repositório.
+const COFRE = "NaWP7iShSDbSV7Y1aKkfHI6YT70jcLY0I7sUCOGkgZtKDtFYg+3aSIPcT3kjncY9HdRCrOUlQduAWYgi0NoZ8hQa3A8iGl19/JBympulc+C44sIQ9F5p+FWl9bQW2mXM7jaA9fztiTZ4w22yjjdA6677hDkf1Sk1YnWeMCptBPJaY6rI0AAr+evON2dYFRcr+k8P9QVPep2YbrPDPXjPmEsCIC+/YCctIA3a8RNCUO6eYjP4H8yB8/pLHNISIh5fU5b+VniUezSUHyQ=";
 const CHAVE = "ppr_app_dados", CHAVE_PREF = "ppr_app_pref", CHAVE_ORIG = "ppr_app_importado";
 const MESES = "JAN FEV MAR ABR MAI JUN JUL AGO SET OUT NOV DEZ".split(" ");
 const LONGOS = "Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split(" ");
@@ -364,7 +366,7 @@ function telaAjustes() {
   <section><h2>Metas de ${dados.ano}</h2><form data-f="metas" class="pilha"><div class="campos" style="grid-template-columns:1fr 1fr">${Object.entries(NIVEIS).map(([k, n]) => `<label class="campo">${n} (%)<input name="${k}" inputmode="decimal" value="${curto(t[k])}"></label>`).join("")}</div>
    <p class="erro" role="alert"></p><button class="bt p">Salvar metas</button></form></section>
   <section class="pilha"><h2>Seus dados</h2><p class="mu">Os dados ficam só neste aparelho. Faça um backup depois de cada lançamento. ${ult ? `Último backup: ${ult}.` : "Você ainda não fez backup neste aparelho."}</p>
-   <div class="linha cresce"><button class="bt p" data-a="backup">Fazer backup</button><button class="bt" data-a="importar">Importar backup</button></div>
+   <div class="linha cresce"><button class="bt p" data-a="backup">Fazer backup</button><button class="bt" data-a="importar">Importar arquivo</button><button class="bt" data-a="codigo">Abrir dados com código</button></div>
    <div class="linha cresce"><button class="bt" data-a="desfazer" ${passado.length ? "" : "disabled"}>Desfazer</button>${orig ? '<button class="bt" data-a="restaurar">Voltar aos dados importados</button>' : ""}</div></section>
   <section class="pilha"><h2>Anos</h2><p class="mu">Cada ano guarda os próprios resultados e metas.</p><div class="linha cresce"><button class="bt" data-a="novoAno">Criar outro ano</button><button class="bt r" data-a="apagarAno">Apagar ${dados.ano}</button></div></section></div>
   <p class="mu" style="padding-top:16px">Painel PPR, versão ${VERSAO}</p></main>`;
@@ -372,8 +374,8 @@ function telaAjustes() {
 function telaOla() {
   return `<div class="ola"><div>${moeda()}
    <h1>Painel PPR</h1><p>Acompanhe o resultado de cada mês, quanto falta para a meta e quanto você pode receber.</p>
-   <button class="bt o" data-a="importar">Importar meus dados</button><button class="bt" data-a="zero">Começar do zero</button>
-   <p style="margin-top:14px;font-size:14px;color:#ffffffcc">Aceita o backup do painel antigo. Os dados ficam só neste aparelho.</p></div></div>`;
+   <button class="bt o" data-a="codigo">Abrir meus dados de 2026</button><button class="bt" data-a="importar">Importar um arquivo</button><button class="bt" data-a="zero">Começar do zero</button>
+   <p style="margin-top:14px;font-size:14px;color:#ffffffcc">Aceita o backup ou o arquivo HTML do painel antigo. Os dados ficam só neste aparelho.</p></div></div>`;
 }
 function desenhar() {
   aplicarTema();
@@ -448,19 +450,32 @@ function backup() {
   baixar(`backup_ppr_${dia}.json`, JSON.stringify(dados, null, 2), "application/json");
   pref.backup = Date.now(); gravar(CHAVE_PREF, pref); desenhar(); avisar("Backup baixado");
 }
+/* Lê os dados embutidos no HTML do painel antigo, sem executar nada do arquivo. */
+function lerHtml(t) {
+  const m = t.match(/\boriginal\s*=\s*(\{\s*values\s*:\s*\[[^\]]*\]\s*,\s*targets\s*:\s*\{[^}]*\}\s*\})/);
+  if (!m) throw Error("html");
+  return JSON.parse(m[1].replace(/([{,]\s*)([a-z]+)\s*:/gi, '$1"$2":'));
+}
 $("#arquivo").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  let bruto, novo;
-  try { bruto = JSON.parse(await f.text()); novo = limpar(bruto); }
-  catch (x) { avisar("Arquivo inválido. Use um backup .json deste painel."); return; }
-  const antigo = Array.isArray(bruto.values);
+  try { const t = await f.text(); importar(/^\s*</.test(t) ? lerHtml(t) : JSON.parse(t)); }
+  catch (x) { avisar("Arquivo inválido. Use um backup .json ou o HTML do painel antigo."); }
+};
+function importar(bruto) {
+  const novo = limpar(bruto), antigo = Array.isArray(bruto.values);
   const aplicar = () => {
-    mudar(() => { if (dados && antigo) { dados.anos["2026"] = novo.anos["2026"]; dados.ano = "2026"; } else dados = novo; cenario = alvoMedia = null; }, "Dados importados");
+    mudar(() => { if (dados && antigo) { dados.anos["2026"] = novo.anos["2026"]; dados.ano = "2026"; } else dados = novo; cenario = alvoMedia = posterMsg = null; }, "Dados importados");
     gravar(CHAVE_ORIG, dados); desenhar(); guardar(); animarPilha();
   };
   if (!dados) aplicar();
-  else confirmar("Importar backup", antigo ? "Os resultados e metas de 2026 serão trocados pelos do arquivo." : "Todos os anos e metas deste aparelho serão trocados pelos do arquivo.", "Importar", aplicar);
-};
+  else confirmar("Importar dados", antigo ? "Os resultados e metas de 2026 serão trocados pelos importados." : "Todos os anos e metas deste aparelho serão trocados pelos do arquivo.", "Importar", aplicar);
+}
+async function abrirCofre(codigo) {
+  const b = Uint8Array.from(atob(COFRE), c => c.charCodeAt(0)), S = crypto.subtle;
+  const k = await S.importKey("raw", new TextEncoder().encode(codigo.toLowerCase().replace(/[^a-z0-9]/g, "")), "PBKDF2", false, ["deriveKey"]);
+  const a = await S.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: b.slice(0, 16), iterations: 600000 }, k, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await S.decrypt({ name: "AES-GCM", iv: b.slice(16, 28) }, a, b.slice(28))));
+}
 function guardar() { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
 
 /* Planilha .xlsx de verdade (ZIP sem compressão), sem biblioteca externa. */
@@ -580,6 +595,10 @@ const acoes = {
   modo: b => { pref.modo = b.dataset.k; gravar(CHAVE_PREF, pref); desenhar(); },
   cor: b => { pref.cor = b.dataset.k; gravar(CHAVE_PREF, pref); desenhar(); },
   claroEscuro: () => { pref.modo = escuro() ? "claro" : "escuro"; gravar(CHAVE_PREF, pref); desenhar(); },
+  codigo: () => {
+    abrir("Abrir meus dados de 2026", `<form data-f="codigo" class="pilha"><label class="campo">Código de acesso<input name="c" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx"></label><p class="erro" role="alert"></p><button class="bt p" style="width:100%">Abrir</button></form>`);
+    folha.querySelector("input").focus();
+  },
   backup, excel, importar: () => $("#arquivo").click(),
   pdf: () => window.print(),
   poster: abrirPoster,
@@ -609,6 +628,10 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("submit", e => {
   e.preventDefault(); const f = e.target, erro = f.querySelector(".erro"); erro.textContent = "";
+  if (f.dataset.f === "codigo") {
+    const b = f.querySelector(".p"); b.disabled = true; b.textContent = "Abrindo…";
+    abrirCofre(f.c.value).then(o => { folha.close(); importar(o); }, () => { b.disabled = false; b.textContent = "Abrir"; erro.textContent = "Código incorreto. Confira as 12 letras e números."; });
+  }
   if (f.dataset.f === "metas") { const t = lerMetas(f); if (t) { cenario = alvoMedia = posterMsg = null; mudar(() => A().targets = t, "Metas salvas"); } }
   if (f.dataset.f === "mes") {
     const i = +f.dataset.i, d = A(), v = ler(f.v.value);

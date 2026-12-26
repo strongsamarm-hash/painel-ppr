@@ -6,11 +6,11 @@ Aplicativo (PWA) para acompanhar os resultados mensais do PPR, as metas e a esti
 
 1. Abra o endereço do GitHub Pages deste repositório no Chrome.
 2. Toque em **Instalar** no aviso, ou em **Ajustes** e depois **Instalar o app**.
-3. Na primeira tela, toque em **Importar meus dados** e escolha o arquivo de backup `.json`. O backup do painel antigo também é aceito.
+3. Na primeira tela, toque em **Abrir meus dados de 2026** e digite o código de acesso, ou em **Importar um arquivo** e escolha um backup `.json` ou o HTML do painel antigo.
 
 ## Seus dados
 
-O código não traz nenhum resultado. O que você lança fica só no aparelho. Use **Ajustes** e depois **Fazer backup** para guardar uma cópia ou levar os dados para outro aparelho. O salário digitado nunca é salvo.
+Os resultados de 2026 estão no código só em forma criptografada e abrem apenas com o código de acesso. O que você lança fica só no aparelho. Use **Ajustes** e depois **Fazer backup** para guardar uma cópia ou levar os dados para outro aparelho. O salário digitado nunca é salvo.
 
 ## Publicar uma atualização
 
