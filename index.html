@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'">
+<title>Painel PPR</title>
+<meta name="description" content="Acompanhe os resultados mensais do PPR, as metas e a sua estimativa.">
+<meta name="theme-color" content="#134e4a">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"><noscript>Ative o JavaScript para usar o painel.</noscript></div>
+<div id="relatorio"></div>
+<dialog id="folha"></dialog>
+<div id="aviso" role="status" aria-live="polite"></div>
+<input type="file" id="arquivo" accept=".json,application/json" hidden>
+<script src="app.js"></script>
+</body>
+</html>

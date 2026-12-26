@@ -1,0 +1,4 @@
+# Nunca publicar dados pessoais ou resultados.
+*.json
+*.xlsx
+*.csv

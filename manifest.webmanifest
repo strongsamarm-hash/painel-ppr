@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "Painel PPR",
+  "short_name": "PPR",
+  "description": "Resultados mensais do PPR, metas, gráficos e estimativa do valor a receber",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#134e4a",
+  "theme_color": "#134e4a",
+  "categories": ["productivity", "business"],
+  "icons": [
+    {"src": "icone-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icone-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icone-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Lançar resultado", "url": "./?acao=lancar", "icons": [{"src": "icone-192.png", "sizes": "192x192"}]},
+    {"name": "Gerar pôster", "url": "./?acao=poster", "icons": [{"src": "icone-192.png", "sizes": "192x192"}]}
+  ]
+}
