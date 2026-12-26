@@ -1,5 +1,5 @@
 "use strict";
-const VERSAO = "1.3.0";
+const VERSAO = "1.3.1";
 // Dados de 2026 criptografados (AES-GCM). Só abrem com o código, que não está neste repositório.
 const COFRE = "NaWP7iShSDbSV7Y1aKkfHI6YT70jcLY0I7sUCOGkgZtKDtFYg+3aSIPcT3kjncY9HdRCrOUlQduAWYgi0NoZ8hQa3A8iGl19/JBympulc+C44sIQ9F5p+FWl9bQW2mXM7jaA9fztiTZ4w22yjjdA6677hDkf1Sk1YnWeMCptBPJaY6rI0AAr+evON2dYFRcr+k8P9QVPep2YbrPDPXjPmEsCIC+/YCctIA3a8RNCUO6eYjP4H8yB8/pLHNISIh5fU5b+VniUezSUHyQ=";
 const CHAVE = "ppr_app_dados", CHAVE_PREF = "ppr_app_pref", CHAVE_ORIG = "ppr_app_importado";
@@ -210,7 +210,7 @@ function grafico(tipo, W, H) {
       const cor = x >= 0 ? "var(--medio)" : "var(--ruim)", y = x >= 0 ? meio - h : meio;
       s += `<rect x="${X(j) - larg / 2}" y="${y}" width="${larg}" height="${h}" rx="3" fill="${cor}"/>`;
       if (passa) s += `<path d="M${X(j) - larg / 2 - 2} ${meio - Math.sign(x) * h * .6 + 4}l${larg + 4} -8" stroke="var(--sup)" stroke-width="4"/>`;
-      s += `<text class="v" x="${X(j)}" y="${x >= 0 ? y - 6 : y + h + 15}" text-anchor="middle" font-size="${W < 420 ? 10.500 : 12}">${(x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x), Math.abs(x) >= 100 ? 0 : 1)}</text>`;
+      s += `<text class="v" x="${X(j)}" y="${x >= 0 ? y - 6 : y + h + 15}" text-anchor="middle" font-size="${W < 420 ? 10.500 : 12}">${(x > 0 ? "+" : x < 0 ? "−" : "") + fmt(Math.abs(x), passo >= 44 ? 2 : Math.abs(x) >= 100 ? 0 : 1)}</text>`;
     });
     return s + eixo + "</svg>" + (corte ? `<p class="mu" style="padding:4px">A barra com corte está fora de escala.</p>` : "");
   }
@@ -223,21 +223,29 @@ function grafico(tipo, W, H) {
   s += guia;
   const caminho = l => { let p = "", c = "M"; l.forEach((x, j) => { if (x === null) c = "M"; else { p += c + X(j).toFixed(1) + " " + Y(x).toFixed(1); c = "L"; } }); return p; };
   outros.forEach((a, k) => {
-    const l = dados.anos[a].values; let f = 11; while (f >= 0 && l[f] === null) f--;
+    const l = dados.anos[a].values;
     s += `<path d="${caminho(l)}" fill="none" stroke="var(--mu)" stroke-width="2" stroke-dasharray="${["none", "7 4", "2 4"][k]}"/>`;
-    if (f >= 0) s += `<circle cx="${X(f)}" cy="${Y(l[f])}" r="4" fill="var(--mu)"/>`;
+    l.forEach((x, j) => { if (x !== null) s += `<circle cx="${X(j)}" cy="${Y(x)}" r="4" fill="var(--mu)" stroke="var(--sup)" stroke-width="1.5"/>`; });
   });
   if (tipo === "barras") v.forEach((x, j) => {
     if (x === null) return;
     const larg = Math.min(34, passo - 4), h = Math.max(2, Y(0) - Y(x));
-    s += `<path d="M${X(j) - larg / 2} ${Y(0)}v${-(h - Math.min(4, h))}q0 ${-Math.min(4, h)} 4 ${-Math.min(4, h)}h${larg - 8}q4 0 4 ${Math.min(4, h)}V${Y(0)}z" fill="${faixa(x).c}"/><text class="v" x="${X(j)}" y="${Y(x) - 6}" text-anchor="middle" font-size="${W < 420 ? 11 : 13}">${Math.round(x)}</text>`;
+    s += `<path d="M${X(j) - larg / 2} ${Y(0)}v${-(h - Math.min(4, h))}q0 ${-Math.min(4, h)} 4 ${-Math.min(4, h)}h${larg - 8}q4 0 4 ${Math.min(4, h)}V${Y(0)}z" fill="${faixa(x).c}"/><text class="v" x="${X(j)}" y="${Y(x) - 6}" text-anchor="middle" font-size="${W < 420 ? 11 : 13}">${passo >= 44 ? fmt(x) : Math.round(x)}</text>`;
   });
   else {
     const r = resumo();
     s += `<path d="${caminho(v)}" fill="none" stroke="var(--a)" stroke-width="2.500" stroke-linejoin="round"/>`;
     v.forEach((x, j) => { if (x !== null) s += `<circle cx="${X(j)}" cy="${Y(x)}" r="5" fill="var(--a)" stroke="var(--sup)" stroke-width="2"/>`; });
-    if (tipo === "linha") [...new Set([r.i, r.iMelhor])].forEach(j => { if (j >= 0 && v[j] !== null) s += `<text class="v" x="${Math.min(X(j), W - 26)}" y="${Y(v[j]) + 21}" text-anchor="middle" font-size="13">${fmt(v[j], 1)}</text>`; });
-    if (r.proj !== null && tipo === "linha") s += `<path d="M${X(r.i)} ${Y(r.ult)}L${X(11)} ${Y(Math.min(r.proj, M))}" stroke="var(--a)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="${X(11)}" cy="${Y(Math.min(r.proj, M))}" r="5" fill="var(--sup)" stroke="var(--a)" stroke-width="2"/>`;
+    // Valor em todos os pontos. Em tela estreita os rótulos alternam acima e abaixo para não se encostarem.
+    const larga = passo >= 44, rot = (x, y, n, casas, cor) => s += `<text class="v" x="${x}" y="${y}" text-anchor="middle" font-size="${larga ? 13 : 10.5}"${cor ? ` style="fill:${cor}"` : ""}>${fmt(n, casas)}</text>`;
+    if (tipo === "linha") v.forEach((x, j) => { if (x !== null) rot(X(j), Y(x) + (larga || j % 2 ? -11 : 19) - (x === 0 && !larga && !(j % 2) ? 30 : 0), x, larga ? 2 : x === 0 ? 0 : 1); });
+    else MESES.forEach((_, j) => {
+      // Entre anos: o maior valor do mês fica acima da linha e o menor, abaixo.
+      const l = [[v[j], ""], ...outros.map(a => [dados.anos[a].values[j], "var(--mu)"])].filter(p => p[0] !== null).sort((a, b) => b[0] - a[0]);
+      if (l.length) rot(X(j), Y(l[0][0]) - 11, l[0][0], larga ? 2 : 0, l[0][1]);
+      if (l.length > 1) { const p = l[l.length - 1]; rot(X(j), Y(p[0]) + (p[0] === 0 ? -11 : 20), p[0], larga ? 2 : 0, p[1]); }
+    });
+    if (r.proj !== null && tipo === "linha") s += `<path d="M${X(r.i)} ${Y(r.ult)}L${X(11)} ${Y(Math.min(r.proj, M))}" stroke="var(--a)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="${X(11)}" cy="${Y(Math.min(r.proj, M))}" r="5" fill="var(--sup)" stroke="var(--a)" stroke-width="2"/>`, rot(X(11), Y(Math.min(r.proj, M)) - 11, r.proj, larga ? 2 : 1, "var(--mu)");
   }
   return s + eixo + "</svg>";
 }
