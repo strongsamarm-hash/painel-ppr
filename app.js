@@ -1,5 +1,5 @@
 "use strict";
-const VERSAO = "1.0.0";
+const VERSAO = "1.1.0";
 const CHAVE = "ppr_app_dados", CHAVE_PREF = "ppr_app_pref", CHAVE_ORIG = "ppr_app_importado";
 const MESES = "JAN FEV MAR ABR MAI JUN JUL AGO SET OUT NOV DEZ".split(" ");
 const LONGOS = "Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split(" ");
@@ -25,7 +25,7 @@ function ler(t) {
 }
 
 const ICONES = {
-  painel: '<path d="M5 8v11h14V8M5 8c0-5 14-5 14 0M5 13h14"/>',
+  painel: '<path d="M4 20h16M7 16v-4M12 16V5M17 16V9"/>',
   meses: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',
   valor: '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-2-6-2-6 .7 0 2.600 6 2 6 4.700 0 2.600-5 2.600-6 .5M12 6v12"/>',
   ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
@@ -112,28 +112,31 @@ function faixa(v, t = A().targets) {
 const selo = v => { const f = faixa(v); return `<span class="sel"><i style="color:${f.c}">${f.s}</i>${f.n}</span>`; };
 const topoEscala = (t, vs = []) => Math.max(t.max, t.target, ...vs.filter(x => x !== null)) * 1.1;
 
-/* ---------- tanque ---------- */
-function tanque(v, t) {
-  const M = topoEscala(t, [v]), base = 252, alt = 206, y = n => base - n / M * alt;
-  const cheio = v === null ? 0 : v;
+/* ---------- moedas ---------- */
+/* Pilha de moedas: o topo fica na altura do resultado; o contorno claro mostra o que falta até a meta. */
+function pilha(v, t) {
+  const M = topoEscala(t, [v]), base = 246, alt = 196, y = n => base - n / M * alt, tem = v !== null && v > 0;
   const marcas = [];
-  [["zero", t.zero], ["min", t.min], ["intermediate", t.intermediate], ["target", t.target], ["max", t.max]].forEach(([, n]) => {
+  [t.zero, t.min, t.intermediate, t.target, t.max].forEach(n => {
     if (!marcas.some(m => m.n === n)) marcas.push({ n, y: y(n), ty: y(n) });
   });
   for (let i = 1; i < marcas.length; i++) marcas[i].ty = Math.min(marcas[i].ty, marcas[i - 1].ty - 17);
-  let onda = "M-10 0"; for (let x = -10; x < 330; x += 40) onda += "q10 -5 20 0t20 0";
-  return `<svg class="tanque" viewBox="0 0 200 266" role="img" aria-label="${v === null ? "Tanque vazio, sem resultado" : `Nível do tanque em ${fmt(v)}%, meta de ${curto(t.target)}%`}">
-  <defs><clipPath id="corpo"><path d="M8 48Q72 14 136 48V252H8z"/></clipPath></defs>
-  <path d="M8 48Q72 14 136 48V252H8z" fill="#ffffff12"/>
-  <g clip-path="url(#corpo)"><g class="nivel" data-y="${y(cheio)}" style="transform:translateY(${y(cheio)}px)">
-   <path class="onda" d="${onda}V280H-10z" fill="#f4b400" ${v === null || v === 0 ? 'visibility="hidden"' : ""}/></g></g>
-  <path d="M8 48Q72 14 136 48V252H8zM0 252H146M72 31V20M60 20H84" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-  ${marcas.map(m => `<path d="M122 ${m.y}H142L150 ${m.ty}" fill="none" stroke="#fff" stroke-width="2"/><text x="154" y="${m.ty + 5}" fill="#fff" font-size="15" font-weight="600" font-family="Barlow,sans-serif">${curto(m.n)}%</text>`).join("")}
+  let bordas = ""; for (let k = 14; k < 290; k += 14) bordas += `M12 ${k}a58 14 0 0 0 116 0`;
+  const alvo = y(t.target), fundo = y(tem ? v : 0);
+  return `<svg class="pilha-moedas" viewBox="0 0 200 266" role="img" aria-label="${v === null ? "Nenhuma moeda, sem resultado" : `Pilha de moedas em ${fmt(v)}%, meta de ${curto(t.target)}%`}">
+  <defs><clipPath id="corpo"><path d="M12 -60H128V${base}a58 14 0 0 1 -116 0z"/></clipPath></defs>
+  ${!tem || v < t.target ? `<path d="M12 ${alvo}V${fundo}a58 14 0 0 0 116 0V${alvo}" fill="#ffffff14"/><ellipse cx="70" cy="${alvo}" rx="58" ry="14" fill="#ffffff14" stroke="#ffffffa0" stroke-width="2" stroke-dasharray="5 5"/><path d="M12 ${alvo}V${fundo}M128 ${alvo}V${fundo}" stroke="#ffffff70" stroke-width="2" stroke-dasharray="5 5"/>` : ""}
+  ${tem ? `<g clip-path="url(#corpo)"><g class="nivel" style="transform:translateY(${y(v)}px)">
+   <path d="M12 0V300H128V0z" fill="#f4b400"/><path d="M96 0H128V300H96z" fill="#d99a00" opacity=".55"/><path d="${bordas}" fill="none" stroke="#8a5a00" stroke-width="2"/>
+   <ellipse cx="70" cy="0" rx="58" ry="14" fill="#ffd552" stroke="#8a5a00" stroke-width="2"/><ellipse cx="70" cy="0" rx="46" ry="9.5" fill="none" stroke="#c98a00" stroke-width="1.5"/>
+   <text transform="translate(70 5.500) scale(1 .5)" text-anchor="middle" font-size="26" font-weight="700" font-family="'Barlow Condensed',sans-serif" fill="#8a5a00">R$</text></g></g>` : `<path d="M12 ${base}a58 14 0 0 0 116 0" fill="none" stroke="#ffffffa0" stroke-width="2"/>`}
+  ${marcas.map(m => `<path d="M132 ${m.y}H142L150 ${m.ty}" fill="none" stroke="#fff" stroke-width="2"/><text x="154" y="${m.ty + 5}" fill="#fff" font-size="15" font-weight="600" font-family="Barlow,sans-serif">${curto(m.n)}%</text>`).join("")}
   </svg>`;
 }
-function animarTanque() {
+const moeda = () => `<svg class="moeda" viewBox="0 0 200 212" aria-hidden="true"><circle cx="100" cy="110" r="96" fill="#b87800"/><circle cx="100" cy="100" r="96" fill="#f4b400"/><circle cx="100" cy="100" r="77" fill="#ffd552" stroke="#c98a00" stroke-width="5"/><text x="100" y="134" text-anchor="middle" font-size="98" font-weight="700" font-family="'Barlow Condensed',sans-serif" fill="#7a4e00">R$</text></svg>`;
+function animarPilha() {
   const g = $(".heroi .nivel"); if (!g || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-  const fim = g.style.transform; g.style.transition = "none"; g.style.transform = "translateY(252px)";
+  const fim = g.style.transform; g.style.transition = "none"; g.style.transform = "translateY(262px)";
   g.getBoundingClientRect(); g.style.transition = ""; g.style.transform = fim;
 }
 
@@ -259,8 +262,8 @@ function numeros(r) {
 function telaPainel() {
   const r = resumo(), t = A().targets, falta = r.ult === null ? 0 : t.target - r.ult, prox = r.i + 1;
   const dif = r.ant === null ? null : r.ult - r.ant;
-  return `<div class="heroi"><div>${tanque(r.ult, t)}<div>
-   ${r.ult === null ? `<p>${dados.ano}</p><div class="grande">Vazio</div><p>Lance o primeiro resultado para encher o tanque.</p>`
+  return `<div class="heroi"><div>${pilha(r.ult, t)}<div>
+   ${r.ult === null ? `<p>${dados.ano}</p><div class="grande">Vazio</div><p>Lance o primeiro resultado para começar a pilha.</p>`
       : `<p>${LONGOS[r.i]} de ${dados.ano}</p><div class="grande">${fmt(r.ult)}<span>%</span></div>${selo(r.ult).replace(/style="[^"]*"/, "")}
      <p>${falta > 0 ? `Faltam <b>${fmt(falta)} pontos</b> para a meta de ${curto(t.target)}%.` : `Meta de ${curto(t.target)}% superada em <b>${fmt(-falta)} pontos</b>.`}${dif === null ? "" : ` ${dif >= 0 ? "Subiu" : "Caiu"} ${fmt(Math.abs(dif))} desde ${LONGOS[r.jAnt].toLowerCase()}.`}</p>`}
    ${prox < 12 && !A().locks[prox] ? `<button class="bt" data-a="mes" data-i="${prox}">Lançar ${LONGOS[prox].toLowerCase()}</button>` : ""}
@@ -332,7 +335,7 @@ function telaAjustes() {
   <p class="mu" style="padding-top:16px">Painel PPR, versão ${VERSAO}</p></main>`;
 }
 function telaOla() {
-  return `<div class="ola"><div>${tanque(200, { zero: 0, min: 100, intermediate: 200, target: 300, max: 300 }).replace(/<text[\s\S]*?<\/text>/g, "")}
+  return `<div class="ola"><div>${moeda()}
    <h1>Painel PPR</h1><p>Acompanhe o resultado de cada mês, quanto falta para a meta e quanto você pode receber.</p>
    <button class="bt o" data-a="importar">Importar meus dados</button><button class="bt" data-a="zero">Começar do zero</button>
    <p style="margin-top:14px;font-size:14px;color:#ffffffcc">Aceita o backup do painel antigo. Os dados ficam só neste aparelho.</p></div></div>`;
@@ -418,7 +421,7 @@ $("#arquivo").onchange = async e => {
   const antigo = Array.isArray(bruto.values);
   const aplicar = () => {
     mudar(() => { if (dados && antigo) { dados.anos["2026"] = novo.anos["2026"]; dados.ano = "2026"; } else dados = novo; cenario = alvoMedia = null; }, "Dados importados");
-    gravar(CHAVE_ORIG, dados); desenhar(); guardar(); animarTanque();
+    gravar(CHAVE_ORIG, dados); desenhar(); guardar(); animarPilha();
   };
   if (!dados) aplicar();
   else confirmar("Importar backup", antigo ? "Os resultados e metas de 2026 serão trocados pelos do arquivo." : "Todos os anos e metas deste aparelho serão trocados pelos do arquivo.", "Importar", aplicar);
@@ -500,11 +503,18 @@ function pintarPoster() {
   txt(v === null ? "Aguardando resultados" : `Resultado de ${LONGOS[r.i].toLowerCase()}`, 60, y0 + 222, 38, suave, "left", false);
   txt(v === null ? "—" : fmt(v) + "%", 54, y0 + 392, 190, oleo, "left", true, 620);
   if (v !== null && r.ant !== null) { const x = v - r.ant; txt(`${x >= 0 ? "▲ Subiu" : "▼ Caiu"} ${fmt(Math.abs(x))} pontos`, 60, y0 + 456, 38, "#fff", "left", false); }
-  // tanque
-  const tx = 740, tw = 190, tb = y0 + 480, ta = 270, M = topoEscala(t, vals), corpo = () => { g.beginPath(); g.moveTo(tx, tb - ta); g.quadraticCurveTo(tx + tw / 2, tb - ta - 62, tx + tw, tb - ta); g.lineTo(tx + tw, tb); g.lineTo(tx, tb); g.closePath(); };
-  g.save(); corpo(); g.fillStyle = "#ffffff18"; g.fill(); g.clip(); g.fillStyle = oleo; g.fillRect(tx, tb - (v || 0) / M * ta, tw, ta); g.restore();
-  corpo(); g.strokeStyle = "#fff"; g.lineWidth = 7; g.lineJoin = "round"; g.stroke();
-  let ant = Infinity; [...new Set([t.min, t.intermediate, t.target])].forEach(n => { const y = tb - n / M * ta, ty = Math.min(y, ant - 30); ant = ty; g.lineWidth = 4; g.beginPath(); g.moveTo(tx + tw - 26, y); g.lineTo(tx + tw + 14, y); g.stroke(); txt(curto(n) + "%", tx + tw + 24, ty + 10, 30, "#fff", "left", false, 120); });
+  // pilha de moedas
+  const tx = 740, tw = 190, tb = y0 + 462, ta = 300, M = topoEscala(t, vals), ry = 24, meio = tx + tw / 2, py = n => tb - n / M * ta;
+  const elipse = (y, q = 1) => { g.beginPath(); g.ellipse(meio, y, tw / 2 * q, ry * q, 0, 0, Math.PI * 2); };
+  const coluna = (a, b) => { g.beginPath(); g.moveTo(tx, a); g.lineTo(tx, b); g.ellipse(meio, b, tw / 2, ry, 0, Math.PI, 0, true); g.lineTo(tx + tw, a); g.closePath(); };
+  if (!(v >= t.target)) { g.fillStyle = "#ffffff16"; coluna(py(t.target), py(v || 0)); g.fill(); g.strokeStyle = "#ffffff90"; g.lineWidth = 3; g.setLineDash([9, 9]); elipse(py(t.target)); g.stroke(); g.beginPath(); [tx, tx + tw].forEach(x => { g.moveTo(x, py(t.target)); g.lineTo(x, py(v || 0)); }); g.stroke(); g.setLineDash([]); }
+  if (v > 0) {
+    const cimo = py(v); g.save(); coluna(cimo, tb); g.fillStyle = oleo; g.fill(); g.clip(); g.fillStyle = "#d99a008c"; g.fillRect(tx + tw * .72, cimo, tw, ta + 60);
+    g.strokeStyle = "#8a5a00"; g.lineWidth = 3; for (let k = cimo + 22; k < tb + ry; k += 22) { g.beginPath(); g.ellipse(meio, k, tw / 2, ry, 0, 0, Math.PI); g.stroke(); } g.restore();
+    g.fillStyle = "#ffd552"; g.strokeStyle = "#8a5a00"; g.lineWidth = 3; elipse(cimo); g.fill(); g.stroke(); g.strokeStyle = "#c98a00"; elipse(cimo, .78); g.stroke();
+    g.save(); g.translate(meio, cimo + 9); g.scale(1, .5); txt("R$", 0, 0, 44, "#8a5a00", "center"); g.restore();
+  }
+  let ant = Infinity; [...new Set([t.min, t.intermediate, t.target])].forEach(n => { const y = py(n), ty = Math.min(y, ant - 30); ant = ty; g.lineWidth = 4; g.beginPath(); g.moveTo(tx + tw + 2, y); g.lineTo(tx + tw + 14, y); g.stroke(); txt(curto(n) + "%", tx + tw + 24, ty + 10, 30, "#fff", "left", false, 120); });
   // barras
   const cy = y0 + 530, ch = 500 + (extra ? 330 : 0), base = cy + ch - 62, alt = ch - 170;
   caixa(40, cy, 1000, ch, 20, "#ffffff14"); txt("Evolução mensal", 75, cy + 56, 40);
@@ -552,7 +562,7 @@ const acoes = {
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && !b.disabled) acoes[b.dataset.a](b); });
 document.addEventListener("change", e => {
   const k = e.target.dataset.m, v = e.target.value;
-  if (k === "ano") { if (v === "+") { e.target.value = dados.ano; abrirNovoAno(false); } else { dados.ano = v; cenario = alvoMedia = posterMsg = null; gravar(CHAVE, dados); desenhar(); animarTanque(); } }
+  if (k === "ano") { if (v === "+") { e.target.value = dados.ano; abrirNovoAno(false); } else { dados.ano = v; cenario = alvoMedia = posterMsg = null; gravar(CHAVE, dados); desenhar(); animarPilha(); } }
   if (k === "pular") mudar(() => dados.pular = e.target.checked);
   if (k === "mesesTrab") { mesesTrab = +v; calcular(); }
 });
@@ -592,7 +602,7 @@ function carregar() {
   try { const p = JSON.parse(localStorage.getItem(CHAVE_PREF)); if (p) pref = { ...pref, ...p }; } catch (e) {}
   if (!CORES[pref.cor]) pref.cor = "petroleo"; if (!GRAFICOS[pref.grafico]) pref.grafico = "linha";
 }
-carregar(); desenhar(); animarTanque();
+carregar(); desenhar(); animarPilha();
 {
   const q = new URLSearchParams(location.search).get("acao");
   if (q) { history.replaceState(null, "", location.pathname); if (dados) { if (q === "poster") abrirPoster(); if (q === "lancar") { const i = A().values.findIndex((v, j) => v === null && j > resumo().i); abrirMes(i < 0 ? 11 : i); } } }

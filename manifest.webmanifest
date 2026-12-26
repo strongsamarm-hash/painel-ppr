@@ -11,12 +11,12 @@
   "theme_color": "#134e4a",
   "categories": ["productivity", "business"],
   "icons": [
-    {"src": "icone-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icone-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icone-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "icone-moeda-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icone-moeda-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icone-moeda-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {"name": "Lançar resultado", "url": "./?acao=lancar", "icons": [{"src": "icone-192.png", "sizes": "192x192"}]},
-    {"name": "Gerar pôster", "url": "./?acao=poster", "icons": [{"src": "icone-192.png", "sizes": "192x192"}]}
+    {"name": "Lançar resultado", "url": "./?acao=lancar", "icons": [{"src": "icone-moeda-192.png", "sizes": "192x192"}]},
+    {"name": "Gerar pôster", "url": "./?acao=poster", "icons": [{"src": "icone-moeda-192.png", "sizes": "192x192"}]}
   ]
 }
