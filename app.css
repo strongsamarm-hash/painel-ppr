@@ -71,6 +71,12 @@ nav a[aria-current]{color:var(--a);border-color:var(--a)}
 .nums dd{margin:2px 0 0;font:600 31px/1.05 "Barlow Condensed",sans-serif}
 .nums dd small{display:block;font:400 14px/1.3 Barlow,sans-serif;margin-top:3px}
 
+.chuva{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ola .chuva{opacity:.6}
+body>.chuva{position:fixed;z-index:8}
+.heroi,.ola{position:relative;overflow:hidden}
+.heroi>div,.ola>div{position:relative}
+
 /* gráficos */
 .seg{display:flex;gap:4px;overflow-x:auto;background:color-mix(in srgb,var(--ink) 8%,transparent);padding:4px;border-radius:10px;scrollbar-width:none}
 .seg button{flex:1 0 auto;border:0;background:none;min-height:42px;padding:6px 12px;border-radius:7px;font-weight:600;cursor:pointer;color:var(--mu)}
@@ -160,7 +166,7 @@ main>.duas{border-bottom:0}
 @media print{
  @page{margin:14mm}
  body{background:#fff!important;padding:0!important;color:#14252b;--ink:#14252b;--mu:#54676e;--ln:#d3dde0;--sup:#fff}
- #app,#aviso,dialog{display:none!important}
+ #app,#aviso,.chuva,dialog{display:none!important}
  #relatorio{display:block;font-size:12pt}
  #relatorio h1{font:700 28pt/1 "Barlow Condensed",sans-serif}
  #relatorio section{margin-top:16px;break-inside:avoid}

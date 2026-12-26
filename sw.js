@@ -1,5 +1,5 @@
 // Mude VERSAO a cada atualização publicada (e também em app.js).
-const VERSAO = "ppr-pwa-1.1.0";
+const VERSAO = "ppr-pwa-1.2.0";
 const ARQUIVOS = ["./", "app.css", "app.js", "manifest.webmanifest", "icone-moeda-192.png", "icone-moeda-512.png",
   "fontes/barlow-latin-400-normal.woff2", "fontes/barlow-latin-600-normal.woff2",
   "fontes/barlow-condensed-latin-600-normal.woff2", "fontes/barlow-condensed-latin-700-normal.woff2"];

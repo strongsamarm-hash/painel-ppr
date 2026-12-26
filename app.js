@@ -1,5 +1,5 @@
 "use strict";
-const VERSAO = "1.1.0";
+const VERSAO = "1.2.0";
 const CHAVE = "ppr_app_dados", CHAVE_PREF = "ppr_app_pref", CHAVE_ORIG = "ppr_app_importado";
 const MESES = "JAN FEV MAR ABR MAI JUN JUL AGO SET OUT NOV DEZ".split(" ");
 const LONGOS = "Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro".split(" ");
@@ -40,7 +40,7 @@ const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONES
 
 /* ---------- dados ---------- */
 let dados = null;           // { v:2, ano, pular, anos:{ "2026":{values,targets,locks,notes} } }
-let pref = { cor: "petroleo", modo: "auto", grafico: "linha" };
+let pref = { cor: "petroleo", modo: "auto", grafico: "linha", moedas: true };
 let passado = [], evInstalar = null, salario = "", mesesTrab = 12, alvoMedia = null, cenario = null;
 
 function anoNovo(targets) {
@@ -135,9 +135,43 @@ function pilha(v, t) {
 }
 const moeda = () => `<svg class="moeda" viewBox="0 0 200 212" aria-hidden="true"><circle cx="100" cy="110" r="96" fill="#b87800"/><circle cx="100" cy="100" r="96" fill="#f4b400"/><circle cx="100" cy="100" r="77" fill="#ffd552" stroke="#c98a00" stroke-width="5"/><text x="100" y="134" text-anchor="middle" font-size="98" font-weight="700" font-family="'Barlow Condensed',sans-serif" fill="#7a4e00">R$</text></svg>`;
 function animarPilha() {
+  chover($(".heroi"), innerWidth > 759 ? 46 : 26);
   const g = $(".heroi .nivel"); if (!g || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
   const fim = g.style.transform; g.style.transition = "none"; g.style.transform = "translateY(262px)";
   g.getBoundingClientRect(); g.style.transition = ""; g.style.transform = fim;
+}
+
+/* Moedas caindo dentro de um elemento. sempre=true repete; senão cada moeda cai uma vez. */
+function chover(pai, qtd, sempre) {
+  if (!pai || !pref.moedas || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  pai.querySelectorAll(":scope>.chuva").forEach(x => x.remove());
+  const c = document.createElement("canvas"); c.className = "chuva"; c.setAttribute("aria-hidden", "true"); pai.prepend(c);
+  const g = c.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1); let W, H;
+  const medir = () => { W = c.clientWidth; H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; };
+  medir();
+  const nova = inicio => { const raio = 9 + Math.random() * 13; return { x: Math.random() * W, y: inicio ? -raio - Math.random() * H * (sempre ? 1.6 : .9) : -raio - Math.random() * 80, raio, v: 90 + raio * 9 + Math.random() * 60, a: Math.random() * 6, giro: 2 + Math.random() * 3, tomba: Math.random() * .8 - .4 }; };
+  const ms = Array.from({ length: qtd }, () => nova(true)); let antes = 0;
+  const quadro = t => {
+    if (!c.isConnected) return;
+    if (c.clientWidth !== W || c.clientHeight !== H) medir();
+    const dt = Math.min(.05, antes ? (t - antes) / 1000 : 0); antes = t;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    let vivas = 0;
+    ms.forEach((m, i) => {
+      if (m.y > H + m.raio) { if (!sempre) return; m = ms[i] = nova(false); }
+      vivas++; if (!sempre) m.v += 260 * dt;
+      m.y += m.v * dt; m.a += m.giro * dt;
+      const k = Math.cos(m.a), l = Math.max(.12, Math.abs(k)), q = m.raio;
+      g.save(); g.translate(m.x, m.y); g.rotate(m.tomba);
+      g.fillStyle = "#b87800"; g.beginPath(); g.ellipse(q * .16 * Math.sin(m.a), 0, q * l, q, 0, 0, 7); g.fill();
+      g.fillStyle = "#f4b400"; g.beginPath(); g.ellipse(0, 0, q * l, q, 0, 0, 7); g.fill();
+      g.fillStyle = "#ffd552"; g.beginPath(); g.ellipse(0, 0, q * l * .78, q * .78, 0, 0, 7); g.fill();
+      if (l > .35) { g.scale(l, 1); g.fillStyle = "#7a4e00"; g.font = `700 ${q}px "Barlow Condensed",sans-serif`; g.textAlign = "center"; g.fillText("R$", 0, q * .36); }
+      g.restore();
+    });
+    if (vivas) requestAnimationFrame(quadro); else c.remove();
+  };
+  requestAnimationFrame(quadro);
 }
 
 /* ---------- gráficos ---------- */
@@ -325,7 +359,8 @@ function telaAjustes() {
   return `<main>${inst ? "" : `<section class="pilha"><h2>Instalar no aparelho</h2><p>Instalado, o painel abre em tela cheia e funciona sem internet.</p>${evInstalar ? '<button class="bt p" data-a="instalar">Instalar o app</button>' : `<p class="mu">${/iphone|ipad/i.test(navigator.userAgent) ? "No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início." : "No menu do Chrome (três pontos), toque em Adicionar à tela inicial e depois em Instalar."}</p>`}</section>`}
   <div class="duas"><section><h2>Aparência</h2>
    <div class="seg" role="group" aria-label="Modo">${[["auto", "Automático"], ["claro", "Claro"], ["escuro", "Escuro"]].map(([k, n]) => `<button data-a="modo" data-k="${k}" aria-pressed="${pref.modo === k}">${n}</button>`).join("")}</div>
-   <div class="cores">${Object.entries(CORES).map(([k, [n, , p]]) => `<button data-a="cor" data-k="${k}" aria-pressed="${pref.cor === k}"><i style="--p:${p}"></i>${n}</button>`).join("")}</div></section>
+   <div class="cores">${Object.entries(CORES).map(([k, [n, , p]]) => `<button data-a="cor" data-k="${k}" aria-pressed="${pref.cor === k}"><i style="--p:${p}"></i>${n}</button>`).join("")}</div>
+   <label class="troca" style="margin-top:12px"><span>Moedas caindo</span><input type="checkbox" data-m="moedas" ${pref.moedas ? "checked" : ""}></label></section>
   <section><h2>Metas de ${dados.ano}</h2><form data-f="metas" class="pilha"><div class="campos" style="grid-template-columns:1fr 1fr">${Object.entries(NIVEIS).map(([k, n]) => `<label class="campo">${n} (%)<input name="${k}" inputmode="decimal" value="${curto(t[k])}"></label>`).join("")}</div>
    <p class="erro" role="alert"></p><button class="bt p">Salvar metas</button></form></section>
   <section class="pilha"><h2>Seus dados</h2><p class="mu">Os dados ficam só neste aparelho. Faça um backup depois de cada lançamento. ${ult ? `Último backup: ${ult}.` : "Você ainda não fez backup neste aparelho."}</p>
@@ -343,7 +378,7 @@ function telaOla() {
 function desenhar() {
   aplicarTema();
   document.body.classList.toggle("menu", !!dados);
-  if (!dados) { $("#app").innerHTML = telaOla(); return; }
+  if (!dados) { $("#app").innerHTML = telaOla(); chover($(".ola"), innerWidth > 759 ? 34 : 18, true); return; }
   const n = tela(), anos = Object.keys(dados.anos).sort();
   $("#app").innerHTML = `<header class="topo"><h1>PPR</h1><select data-m="ano" aria-label="Ano">${anos.map(a => `<option ${a === dados.ano ? "selected" : ""}>${a}</option>`).join("")}<option value="+">Outro ano…</option></select>
    <span class="fim"><button class="bt" data-a="claroEscuro" aria-label="Mudar para tema ${escuro() ? "claro" : "escuro"}">${ic(escuro() ? "sol" : "lua")}</button><button class="bt" data-a="poster" aria-label="Gerar pôster">${ic("imagem")}</button></span></header>` +
@@ -564,6 +599,7 @@ document.addEventListener("change", e => {
   const k = e.target.dataset.m, v = e.target.value;
   if (k === "ano") { if (v === "+") { e.target.value = dados.ano; abrirNovoAno(false); } else { dados.ano = v; cenario = alvoMedia = posterMsg = null; gravar(CHAVE, dados); desenhar(); animarPilha(); } }
   if (k === "pular") mudar(() => dados.pular = e.target.checked);
+  if (k === "moedas") { pref.moedas = e.target.checked; gravar(CHAVE_PREF, pref); if (pref.moedas) chover(document.body, 45); else document.querySelectorAll(".chuva").forEach(x => x.remove()); }
   if (k === "mesesTrab") { mesesTrab = +v; calcular(); }
 });
 document.addEventListener("input", e => {
@@ -579,6 +615,7 @@ document.addEventListener("submit", e => {
     if (Number.isNaN(v) || v > 100000) { erro.textContent = "Digite só números, por exemplo 123,45."; return; }
     folha.close(); cenario = posterMsg = null;
     mudar(() => { d.values[i] = v; d.notes[i] = f.n.value.trim(); d.locks[i] = f.t.checked; }, `${LONGOS[i]} salvo`); guardar();
+    if (v > 0) chover(document.body, v >= d.targets.target ? 110 : 45); // meta atingida: chuva maior
   }
   if (f.dataset.f === "ano") {
     const a = f.ano.value.trim();
